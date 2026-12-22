@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaMatch | منصة ربط السباحين بالمدربين والأندية</title>
+  <!-- خط Cairo مستضاف محلياً (بدون CDN خارجي) -->
+  <link rel="stylesheet" href="/assets/fonts/cairo.css" />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/pwa/icon-180.png" />
+  <link rel="stylesheet" href="/assets/pwa.css" />
+  <!-- Tailwind CSS -->
+  <link rel="stylesheet" href="/assets/app.css" />
+  <link rel="stylesheet" href="/assets/messages.css" />
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f8fafc;
+    }
+    .aqua-gradient {
+      background: linear-gradient(135deg, #0f172a 0%, #0e7490 55%, #06b6d4 100%);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s ease-out forwards;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- بوابة الدخول -->
+  <div id="authGate" class="fixed inset-0 z-[60] bg-slate-950/95 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 my-8">
+      <div class="text-center space-y-1 mb-5">
+        <div class="text-2xl font-black text-slate-900">Aqua<span class="text-cyan-600">Match</span></div>
+        <p id="authIntro" class="text-xs text-slate-500">سجّل دخولك إلى AquaMatch</p>
+      </div>
+      <div class="flex gap-2 mb-4">
+        <button type="button" data-action="auth-mode" data-mode="login" id="authTabLogin" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-cyan-600 text-white">دخول</button>
+        <button type="button" data-action="auth-mode" data-mode="register" id="authTabRegister" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600">حساب سباح جديد</button>
+      </div>
+      <form id="authForm" class="space-y-3" novalidate>
+        <div id="authNameWrap" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">الاسم</label>
+          <input type="text" id="authName" data-field="name" autocomplete="name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
+          <input type="email" id="authEmail" data-field="email" autocomplete="username" dir="ltr" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
+          <input type="password" id="authPassword" data-field="password" autocomplete="current-password" dir="ltr" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+        </div>
+        <div id="authError" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></div>
+        <button type="submit" id="authSubmit" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-sm">دخول</button>
+      </form>
+      <div id="demoAuthSection" hidden class="mt-5 pt-4 border-t border-slate-100 space-y-2">
+        <div class="text-[11px] font-extrabold text-slate-500">حسابات تجريبية — كلمة المرور Demo12345!</div>
+        <div id="demoAccounts" class="grid grid-cols-1 gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- الشريط العلوي (Navbar) -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md text-white border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- الشعار -->
+      <div class="flex items-center gap-3 cursor-pointer" data-action="tab" data-tab="coaches">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-md shadow-cyan-500/30">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15c2.483 0 4.345-1 6-3 1.655 2 3.517 3 6 3s4.345-1 6-3M3 19c2.483 0 4.345-1 6-3 1.655 2 3.517 3 6 3s4.345-1 6-3M8 9a3 3 0 100-6 3 3 0 000 6zm8 1l-3.5-2.5L9 10" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xl font-black tracking-tight text-white">Aqua<span class="text-cyan-400">Match</span></span>
+            <span id="deploymentBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" hidden>LOCAL DEMO</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">منصة ربط السباحين بالمدربين والأندية ومواعيد التدريب</p>
+        </div>
+      </div>
+
+      <!-- التبويبات الرئيسية -->
+      <nav class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 py-1 w-full lg:w-auto" id="mainNav">
+        <button data-tab="coaches" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-cyan-500 text-slate-950 shadow-sm transition whitespace-nowrap">
+          🏊‍♂️ المدربون
+        </button>
+        <button data-tab="clubs" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">
+          🏟️ الأندية
+        </button>
+        <button data-tab="bookings" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition whitespace-nowrap flex items-center gap-1.5">
+          📅 حجوزاتي
+          <span id="bookingsBadge" class="px-1.5 py-0.2 rounded-full text-[11px] bg-cyan-500/20 text-cyan-300">0</span>
+        </button>
+        <button data-tab="portal" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">
+          ➕ بوابة المدربين
+        </button>
+        <button data-tab="account" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">
+          🛡️ حسابي والأمان
+        </button>
+      </nav>
+
+      <!-- حالة المستخدم -->
+      <div class="hidden lg:flex items-center gap-2.5 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" id="dbStatusDot"></span>
+        <div class="text-xs">
+          <div class="font-bold text-slate-200" id="headerUserName">جارٍ التحقق من الجلسة...</div>
+          <div class="text-[10px] text-slate-400" id="headerUserRole">نسخة محلية</div>
+        </div>
+        <button type="button" id="logoutBtn" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 border border-slate-700">خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- بانر تعريفي علوي (Hero Banner) -->
+  <section id="heroSection" class="aqua-gradient text-white py-8 sm:py-10 px-4 border-b border-cyan-900/40">
+    <div id="demoHero" class="max-w-7xl mx-auto mb-3" hidden>
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="demoHeroLabel">بيانات تجريبية</span>
+      </div>
+    </div>
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="space-y-3 max-w-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-cyan-200">
+          <span>🔒 تحقق من العمر على السيرفر</span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-black leading-tight">
+          ابحث عن مدرب السباحة المثالي لمستواك في <span class="text-cyan-300">أقرب نادي إليك</span>
+        </h1>
+        <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+          قارن بين المدربين المعتمدين، اختر باقة التدريب المناسبة (تأسيس، تكنيك، بطولات، أو سباحة أطفال)، واحجز مواعيدك مباشرة مع حفظ فوري لبياناتك.
+        </p>
+      </div>
+      <div class="grid grid-cols-3 gap-3 w-full md:w-auto">
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 p-4 rounded-2xl text-center">
+          <div class="text-2xl sm:text-3xl font-black text-cyan-300" id="heroCoachesCount">0</div>
+          <div class="text-xs text-slate-200 mt-1">مدرب معتمد</div>
+        </div>
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 p-4 rounded-2xl text-center">
+          <div class="text-2xl sm:text-3xl font-black text-cyan-300" id="heroClubsCount">0</div>
+          <div class="text-xs text-slate-200 mt-1">نادي ومركز</div>
+        </div>
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 p-4 rounded-2xl text-center">
+          <div class="text-2xl sm:text-3xl font-black text-emerald-300" id="heroBookingsCount">0</div>
+          <div class="text-xs text-slate-200 mt-1">حجز مسجل</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- المحتوى الرئيسي المتغير حسب التبويب -->
+  <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full">
+
+    <!-- ==================== 1. تبويب المدربين ==================== -->
+    <section id="tab-coaches" class="tab-panel space-y-6">
+      <!-- شريط البحث والفلترة -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">بحث باسم المدرب</label>
+            <input type="text" id="filterSearch" placeholder="اكتب اسم المدرب..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">النادي / الموقع</label>
+            <select id="filterClub" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-cyan-500">
+              <option value="all">جميع الأندية</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">التخصص التدريبي</label>
+            <select id="filterSpecialty" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-cyan-500">
+              <option value="all">جميع التخصصات</option>
+              <option value="تأسيس وتعليم مبتدئين">تأسيس وتعليم مبتدئين</option>
+              <option value="تطوير تكنيك">تطوير تكنيك</option>
+              <option value="إعداد بطولات وسباقات">إعداد بطولات وسباقات</option>
+              <option value="سباحة أطفال">سباحة أطفال</option>
+              <option value="إنقاذ ولياقة مائية">إنقاذ ولياقة مائية</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">المستوى المناسب للسباح</label>
+            <select id="filterLevel" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-cyan-500">
+              <option value="all">جميع المستويات</option>
+              <option value="مبتدئ">مبتدئ (Beginner)</option>
+              <option value="متوسط">متوسط (Intermediate)</option>
+              <option value="متقدم">متقدم (Advanced)</option>
+              <option value="بطولات">بطولات (Competitive)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- شبكة بطاقات المدربين -->
+      <div id="coachesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="col-span-full text-center py-12 text-slate-400 font-bold">جاري تحميل بيانات المدربين...</div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. تبويب الأندية ==================== -->
+    <section id="tab-clubs" class="tab-panel hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">الأندية ومراكز التدريب المعتمدة</h2>
+          <p class="text-sm text-slate-500">اختر النادي لعرض مواصفاته والمدربين المتاحين بداخله</p>
+        </div>
+      </div>
+      <div id="clubsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ==================== 3. تبويب حجوزاتي ==================== -->
+    <section id="tab-bookings" class="tab-panel hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">سجل حجوزات التدريب الخاصة بي</h2>
+          <p class="text-sm text-slate-500">جميع الحجوزات محفوظة على السيرفر ويمكنك إدارتها من هنا</p>
+        </div>
+        <button data-action="tab" data-tab="coaches" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-sm transition">
+          + حجز باقة جديدة
+        </button>
+      </div>
+      <div id="bookingsList" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== 4. تبويب بوابة المدربين / الإدارة ==================== -->
+    <section id="tab-portal" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900">👥 حسابات الفريق</h3>
+            <span class="text-[11px] font-bold text-slate-400" id="staffCount">—</span>
+          </div>
+          <p class="text-xs text-slate-500">إنشاء حساب مدرب أو أدمن، إعادة تعيين كلمة المرور، إيقاف الحساب.</p>
+          <form id="staffForm" class="space-y-2" novalidate>
+            <input type="email" id="staffEmail" data-field="email" dir="ltr" placeholder="coach2@aquamatch.local" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+            <input type="text" id="staffName" data-field="name" placeholder="اسم صاحب الحساب" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+            <div class="grid grid-cols-2 gap-2">
+              <select id="staffRole" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold outline-none focus:border-cyan-500">
+                <option value="coach">مدرب</option>
+                <option value="admin">أدمن</option>
+              </select>
+              <select id="staffCoach" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold outline-none focus:border-cyan-500"></select>
+            </div>
+            <input type="text" id="staffPassword" dir="ltr" placeholder="كلمة مرور (فاضية = نولّد واحدة)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-extrabold">إنشاء الحساب</button>
+          </form>
+          <div id="staffList" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="text-base font-extrabold text-slate-900">📥 استيراد المدربين والأندية</h3>
+          <p class="text-xs text-slate-500">الصق JSON فيه <code class="bg-slate-100 px-1 rounded">clubs</code> و/أو <code class="bg-slate-100 px-1 rounded">coaches</code>. المعاينة بتتحقق من كل سطر من غير ما تكتب حاجة.</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="importTemplateBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold">نموذج جاهز</button>
+            <button type="button" id="importExportBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold">تصدير الحالي</button>
+            <label class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold cursor-pointer">
+              ملف JSON
+              <input type="file" id="importFile" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+          <textarea id="importText" rows="7" dir="ltr" spellcheck="false" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono outline-none focus:border-cyan-500" placeholder='{"clubs":[...],"coaches":[...]}'></textarea>
+          <div class="flex gap-2">
+            <button type="button" id="importPreviewBtn" class="flex-1 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-extrabold">معاينة (بدون حفظ)</button>
+            <button type="button" id="importApplyBtn" disabled class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold disabled:opacity-40 disabled:cursor-not-allowed">تنفيذ الاستيراد</button>
+          </div>
+          <div id="importResult" class="text-[11px] text-slate-600 space-y-1"></div>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <h3 class="text-base font-extrabold text-slate-900">✏️ تعديل سجل موجود</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <select id="editKind" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold outline-none">
+            <option value="coach">مدرب</option>
+            <option value="club">نادي</option>
+          </select>
+          <select id="editTarget" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold outline-none sm:col-span-2"></select>
+        </div>
+        <div id="editFields" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        <button type="button" id="editSaveBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">حفظ التعديل</button>
+        <div id="editResult" class="text-[11px] text-slate-600"></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- نموذج إضافة مدرب جديد -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span>🏊‍♂️</span> تسجيل مدرب سباحة جديد في قاعدة البيانات
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">كل حقل بيتحقق على السيرفر قبل الحفظ، وأي نص بيتعرض كنص مش كود</p>
+          </div>
+
+          <form id="addCoachForm" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">اسم المدرب الكامل *</label>
+              <input type="text" id="coachNameInput" data-field="name" required placeholder="مثال: كابتن طارق عبد الرحمن" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">النادي / مكان التدريب *</label>
+                <select id="coachClubInput" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-cyan-500">
+                  <option value="نادي الغابة - مصر الجديدة">نادي الغابة - مصر الجديدة</option>
+                  <option value="نادي هليوبوليس">نادي هليوبوليس</option>
+                  <option value="النادي الأهلي - مدينة نصر">النادي الأهلي - مدينة نصر</option>
+                  <option value="نادي الشمس">نادي الشمس</option>
+                  <option value="مركز شباب الجزيرة">مركز شباب الجزيرة</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">التخصص الأساسي *</label>
+                <select id="coachSpecialtyInput" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-cyan-500">
+                  <option value="تأسيس وتعليم مبتدئين">تأسيس وتعليم مبتدئين</option>
+                  <option value="تطوير تكنيك">تطوير تكنيك</option>
+                  <option value="إعداد بطولات وسباقات">إعداد بطولات وسباقات</option>
+                  <option value="سباحة أطفال">سباحة أطفال</option>
+                  <option value="إنقاذ ولياقة مائية">إنقاذ ولياقة مائية</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">المستوى التدريبي *</label>
+                <select id="coachLevelInput" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-cyan-500">
+                  <option value="مبتدئ">مبتدئ</option>
+                  <option value="متوسط">متوسط</option>
+                  <option value="متقدم">متقدم</option>
+                  <option value="بطولات">بطولات</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">سنوات الخبرة *</label>
+                <input type="number" id="coachExpInput" data-field="experience" min="1" max="45" value="6" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">سعر الحصة (ج.م) *</label>
+                <input type="number" id="coachPriceInput" data-field="pricePerSession" min="50" max="5000" value="250" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">المواعيد المتاحة (افصل بينها بفاصلة) *</label>
+              <input type="text" id="coachSlotsInput" required value="السبت 5:00 م، الإثنين 6:30 م، الأربعاء 5:00 م" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">نبذة عن المدرب والشهادات *</label>
+              <textarea id="coachBioInput" data-field="bio" rows="2" required placeholder="مدرب معتمد من الاتحاد المصري للسباحة..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-md transition">
+              💾 حفظ المدرب في قاعدة البيانات
+            </button>
+          </form>
+        </div>
+
+        <!-- نموذج إضافة نادي جديد -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 h-fit">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span>🏟️</span> إضافة نادي أو حمام سباحة جديد
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">سيظهر النادي فوراً في قائمة الأندية وخيارات البحث والمدربين</p>
+          </div>
+
+          <form id="addClubForm" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">اسم النادي *</label>
+              <input type="text" id="clubNameInput" data-field="name" required placeholder="مثال: نادي وادي دجلة - شيراتون" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">المنطقة / الحي *</label>
+                <input type="text" id="clubAreaInput" data-field="area" required placeholder="مثال: مصر الجديدة" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">مقاس المسبح *</label>
+                <select id="clubPoolTypeInput" data-field="poolType" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-cyan-500">
+                  <option value="مسبح أوليمبي 50م">مسبح أوليمبي 50م</option>
+                  <option value="مسبح نصف أوليمبي 25م مغطى">مسبح نصف أوليمبي 25م مغطى</option>
+                  <option value="مسبح تدريبي دافئ للأطفال">مسبح تدريبي دافئ للأطفال</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">مميزات المسبح والخدمات *</label>
+              <input type="text" id="clubFeaturesInput" required placeholder="مياه دافئة شتاءً، غرف تبديل، إشراف إنقاذ دائم" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-sm shadow-md transition">
+              🏟️ إضافة النادي لقاعدة البيانات
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. تبويب حسابي والأمان (Age Verification & Sanitization) ==================== -->
+    <section id="tab-account" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- بطاقة استمارة الملف الشخصي والتحقق من العمر -->
+        <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">ملف السباح والتحقق الإلزامي من العمر</h2>
+              <p class="text-xs text-slate-500 mt-0.5">يُستخدم تاريخ الميلاد لتحديد أهلية الحساب أو تفعيل موافقة ولي الأمر تلقائياً</p>
+            </div>
+            <span id="accountVerifiedBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">غير مكتمل</span>
+          </div>
+
+          <form id="profileForm" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل للسباح *</label>
+                <input type="text" id="profName" data-field="name" required placeholder="أدخل الاسم رباعي أو ثلاثي" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني (اختياري، مش بيتخزن في الملف)</label>
+                <input type="email" id="profEmail" placeholder="swimmer@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ الميلاد (للتحقق من العمر) *</label>
+                <input type="date" id="profDob" data-field="dob" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">المستوى الحالي في السباحة *</label>
+                <select id="profLevel" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-cyan-500">
+                  <option value="مبتدئ">مبتدئ (لم يسبق له السباحة)</option>
+                  <option value="متوسط">متوسط (يجيد الطفو والحرة)</option>
+                  <option value="متقدم">متقدم (يجيد الـ 4 عومات)</option>
+                  <option value="بطولات">بطولات وسباقات</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- نتيجة التحقق من العمر الديناميكية -->
+            <div id="ageVerificationBox" class="hidden p-4 rounded-xl border text-sm"></div>
+
+            <!-- حقول ولي الأمر (تظهر تلقائياً إذا كان العمر بين 4 و 17 سنة) -->
+            <div id="guardianSection" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3 animate-slide-up">
+              <div class="flex items-center gap-2 text-amber-900 font-extrabold text-xs">
+                <span>👨‍👦</span>
+                <span>حساب سباح قاصر (أقل من 18 سنة) — يلزم إدخال بيانات وموافقة ولي الأمر:</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-amber-900 mb-1">اسم ولي الأمر الكامل *</label>
+                  <input type="text" id="guardianName" data-field="guardianName" placeholder="اسم الأب أو الأم" class="w-full px-3 py-2 rounded-xl bg-white border border-amber-300 text-sm outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-amber-900 mb-1">رقم هاتف ولي الأمر (مصري 11 رقم) *</label>
+                  <input type="tel" id="guardianPhone" data-field="guardianPhone" placeholder="010xxxxxxxx" class="w-full px-3 py-2 rounded-xl bg-white border border-amber-300 text-sm outline-none" />
+                </div>
+              </div>
+              <label class="flex items-center gap-2 text-xs font-bold text-amber-950 cursor-pointer">
+                <input type="checkbox" id="guardianConsentCheck" class="w-4 h-4 accent-cyan-600 rounded" />
+                <span id="profileConsentSummary">أقر بصفتي ولي الأمر بنص الإقرار الموضح تحت.</span>
+              </label>
+            </div>
+
+            <!-- رقم هاتف السباح البالغ -->
+            <div id="adultPhoneSection">
+              <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف المحمول *</label>
+              <input type="tel" id="profPhone" data-field="phone" placeholder="01xxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-sm shadow-md transition">
+              ✅ حفظ الملف الشخصي
+            </button>
+          </form>
+        </div>
+
+        <!-- لوحة فحص أمان المدخلات (Input Sanitization Live Inspector) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div id="devToolsPanel" class="hidden bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-cyan-400">🛡️ درع حماية المدخلات (XSS & Sanitization)</h3>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">ACTIVE</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              النص اللي بتكتبه بيتخزن زي ما هو، وبيتعرض كنص عادي مش كود: كل قيمة بتتهرب (escape) وقت العرض، وسياسة CSP بتمنع أي سكربت داخلي، والسيرفر بيرفض أي قيمة مش مطابقة للقواعد. جرّب تكتب كود تحت وشوفه بيتعرض كنص.
+            </p>
+            <div>
+              <input type="text" id="sanitizerDemoInput" placeholder='جرّب كتابة: <script>alert("xss")</script> أحمد' class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white outline-none focus:border-cyan-400" />
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+              <div class="text-[11px] text-slate-400">النص بيتعرض هنا بشكل آمن:</div>
+              <div id="sanitizerDemoOutput" class="text-xs font-mono text-emerald-400 break-all min-h-[20px]">(اكتب بالأعلى للمعاينة الفورية...)</div>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <h3 class="text-sm font-extrabold text-slate-800">🔑 تغيير كلمة المرور</h3>
+            <form id="passwordForm" class="space-y-2" novalidate>
+              <input type="password" id="pwCurrent" data-field="currentPassword" autocomplete="current-password" dir="ltr" placeholder="كلمة المرور الحالية" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+              <input type="password" id="pwNew" data-field="newPassword" autocomplete="new-password" dir="ltr" placeholder="كلمة المرور الجديدة" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+              <input type="password" id="pwConfirm" dir="ltr" placeholder="تأكيد كلمة المرور" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+              <p class="text-[10px] text-slate-500">8 حروف على الأقل، فيها حرف ورقم. التغيير بيسجّل خروج أي جهاز تاني داخل بالحساب.</p>
+              <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">تغيير كلمة المرور</button>
+            </form>
+          </div>
+
+          <div class="bg-rose-50 p-5 rounded-2xl border border-rose-200 shadow-sm space-y-2">
+            <h3 class="text-sm font-extrabold text-rose-900">🗑️ حذف الحساب نهائياً</h3>
+            <p class="text-[11px] text-rose-800 leading-relaxed">بيمسح الحساب وكل بياناته وحجوزاته. مش هينفع ترجع.</p>
+            <input type="password" id="deleteAccountPassword" dir="ltr" placeholder="كلمة المرور للتأكيد" class="w-full px-3 py-2 rounded-xl bg-white border border-rose-300 text-sm outline-none" />
+            <button type="button" id="deleteAccountBtn" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">حذف الحساب</button>
+            <div id="deleteAccountConfirm" class="hidden p-3 rounded-xl bg-white border border-rose-300 space-y-2">
+              <p class="text-[11px] font-extrabold text-rose-900">متأكد؟ الحساب كله هيتمسح نهائياً.</p>
+              <div class="flex gap-2">
+                <button type="button" id="deleteAccountConfirmBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold">تأكيد الحذف</button>
+                <button type="button" id="deleteAccountCancelBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-extrabold">إلغاء</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-amber-50 p-5 rounded-2xl border border-amber-200 shadow-sm space-y-2">
+            <h3 class="text-sm font-extrabold text-amber-900">📄 نص إقرار ولي الأمر</h3>
+            <p class="text-[11px] text-amber-800 leading-relaxed">ده النص اللي بيظهر لولي الأمر وقت حجز سباح أقل من 18 سنة، وبيتطلب للموافقة قبل الحفظ.</p>
+            <details class="rounded-lg bg-white/80 border border-amber-300 p-2">
+              <summary class="cursor-pointer text-[11px] font-extrabold text-amber-900">اقرأ النص كامل</summary>
+              <div id="profileConsentBody" class="mt-2 space-y-2 text-[11px] text-amber-950 leading-relaxed"></div>
+            </details>
+          </div>
+
+          <div class="bg-rose-50 p-5 rounded-2xl border border-rose-200 shadow-sm space-y-2">
+            <h3 class="text-sm font-extrabold text-rose-900">🗑️ سحب الموافقة وحذف البيانات</h3>
+            <p class="text-[11px] text-rose-800 leading-relaxed">الحذف بيمسح ملف السباح وكل حجوزاته فوراً. الحساب نفسه بيفضل موجود وتقدر تدخل بيه تاني.</p>
+            <button type="button" id="deleteDataBtn" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">حذف بياناتي</button>
+            <div id="deleteConfirmBox" class="hidden mt-2 p-3 rounded-xl bg-white border border-rose-300 space-y-2">
+              <p class="text-[11px] font-extrabold text-rose-900">متأكد؟ ده بيمسح ملف السباح وكل حجوزاته نهائياً، ومش هينفع نرجّعها.</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="deleteConfirmBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold">تأكيد الحذف</button>
+                <button type="button" id="deleteCancelBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold">إلغاء</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <h3 class="text-sm font-extrabold text-slate-800">معلومات الجلسة</h3>
+            <div class="text-xs text-slate-600 space-y-1">
+              <div><span class="font-bold">معرّف الجلسة:</span> <span id="sessionUidDisplay" class="font-mono text-[11px] bg-slate-100 px-2 py-0.5 rounded">...</span></div>
+              <div><span class="font-bold">حالة الاتصال:</span> <span class="text-emerald-600 font-bold" id="connStatusText">جارٍ الاتصال بالسيرفر...</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- نافذة حجز باقة وموعد مع المدرب (Booking Modal) -->
+  <div id="bookingModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-slide-up max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <span class="text-xs font-bold text-cyan-600">حجز باقة تدريبية</span>
+          <h3 class="text-xl font-extrabold text-slate-900 mt-0.5" id="modalCoachName">اسم المدرب</h3>
+          <p class="text-xs text-slate-500" id="modalCoachMeta">النادي • التخصص</p>
+        </div>
+        <button data-action="close-modal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+
+      <form id="confirmBookingForm" class="mt-4 space-y-4">
+        <input type="hidden" id="modalCoachId" />
+
+        <!-- اختيار الباقة -->
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-2">1. اختر باقة التدريب المناسبة:</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="packageOptionsGrid"></div>
+        </div>
+
+        <!-- اختيار الموعد -->
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-2">2. اختر الموعد المناسب من جدول المدرب:</label>
+          <select id="modalSlotSelect" required data-field="slotId" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold outline-none focus:border-cyan-500"></select>
+          <p class="text-[11px] text-slate-500 mt-1.5" id="modalSlotHint"></p>
+        </div>
+
+        <!-- اختيار التاريخ -->
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-2">3. اختر التاريخ المتاح:</label>
+          <select id="modalSlotDate" required data-field="startDate" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold outline-none focus:border-cyan-500"></select>
+        </div>
+
+        <!-- المواعيد اللي الباقة بتحجزها فعلاً -->
+        <div id="modalSchedule" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 space-y-1"></div>
+
+        <!-- بيانات السباح السريعة للحجز -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم السباح *</label>
+            <input type="text" id="modalSwimmerName" data-field="swimmerName" required placeholder="الاسم بالكامل" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ الميلاد (للتحقق من العمر) *</label>
+            <input type="date" id="modalSwimmerDob" data-field="swimmerDob" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+          </div>
+        </div>
+
+        <!-- تنبيه القاصر داخل نافذة الحجز -->
+        <div id="modalMinorBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+          <div class="text-xs font-extrabold text-amber-900">⚠️ السباح أقل من 18 عاماً — بيانات وموافقة ولي الأمر إلزامية:</div>
+          <input type="text" id="modalGuardianName" data-field="guardianName" placeholder="اسم ولي الأمر" class="w-full px-3 py-2 rounded-lg bg-white border border-amber-300 text-xs outline-none" />
+          <input type="tel" id="modalGuardianPhone" data-field="guardianPhone" placeholder="رقم هاتف ولي الأمر (01xxxxxxxxx)" class="w-full px-3 py-2 rounded-lg bg-white border border-amber-300 text-xs outline-none" />
+          <label class="flex items-start gap-2 text-[11px] text-amber-900 font-bold">
+            <input type="checkbox" id="modalGuardianConsent" class="mt-0.5" />
+            <span id="modalConsentSummary">أقرّ بصفتي ولي الأمر بنص الإقرار الموضح تحت.</span>
+          </label>
+          <details class="rounded-lg bg-white/80 border border-amber-300 p-2">
+            <summary class="cursor-pointer text-[11px] font-extrabold text-amber-900">اقرأ نص إقرار ولي الأمر كامل</summary>
+            <div id="modalConsentBody" class="mt-2 space-y-2 text-[11px] text-amber-950 leading-relaxed"></div>
+          </details>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات للمدرب (اختياري)</label>
+          <input type="text" id="modalNotes" data-field="notes" placeholder="مثال: لديه رهبة بسيطة من المياه العميقة" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-cyan-500" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-3 border-t border-slate-100">
+          <div>
+            <div class="text-[11px] text-slate-400">إجمالي الباقة</div>
+            <div class="text-xl font-black text-cyan-700" id="modalTotalPrice">0 ج.م</div>
+          </div>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-sm shadow-lg shadow-cyan-600/25 transition">
+            ✅ تأكيد وحفظ الحجز
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- إشعارات منبثقة (Toast Notifications) -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- منطق التطبيق: يتكلم مع API من نفس الموقع -->
+  <script src="/assets/pwa.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+
+</body>
+</html>

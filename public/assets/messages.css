@@ -1,0 +1,54 @@
+.am-thread-button {
+  padding: .47rem .8rem; border-radius: .7rem; font-size: .78rem;
+  font-weight: 800; color: #155e75; background: #ecfeff; border: 1px solid #a5f3fc;
+}
+.am-thread-button:hover { background: #cffafe; }
+.am-thread-button:disabled, #threadSend:disabled { opacity: .6; cursor: wait; }
+.am-linked { padding: 1rem; border: 1px solid #a5f3fc; background: #ecfeff; border-radius: 1rem; }
+.am-linked h3 { margin: 0; font-weight: 900; color: #164e63; }
+.am-linked-row { margin-top: .625rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; font-size: .83rem; }
+.am-linked-row bdi { font-family: monospace; color: #475569; }
+.am-booking-actions { flex-wrap: wrap; max-width: 100%; }
+#bookingThread {
+  margin: auto; padding: 0; width: min(42rem, calc(100% - 1.5rem)); max-height: 92dvh;
+  background: #fff; color: #0f172a; border: 1px solid #cbd5e1;
+  border-radius: 1.25rem; box-shadow: 0 28px 80px #0f172a55; overflow: auto;
+}
+#bookingThread::backdrop { background: #0f172aaf; }
+.am-thread-head { display: flex; justify-content: space-between; align-items: start; gap: .75rem; padding: 1.1rem 1.25rem; color: #fff; background: linear-gradient(125deg, #0e7490, #0f172a); }
+.am-thread-head h2 { margin: 0; font-size: 1.25rem; font-weight: 900; }
+.am-thread-head bdi { white-space: nowrap; }
+.am-thread-head p { margin: .15rem 0 0; font-size: .81rem; color: #cffafe; overflow-wrap: anywhere; }
+.am-thread-close { border: 1px solid #ffffff45; border-radius: 50%; min-width: 2.2rem; min-height: 2.2rem; font-size: 1.2rem; line-height: 1; }
+.am-thread-close:hover { background: #ffffff25; }
+.am-thread-main { padding: .95rem 1.25rem 1.15rem; font-size: .85rem; }
+.am-thread-notice { background: #ecfeff; border: 1px solid #a5f3fc; border-radius: .75rem; color: #164e63; margin: 0 0 .85rem; padding: .55rem .75rem; }
+.am-thread-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-bottom: .55rem; }
+.am-thread-list { max-height: min(19rem, 35dvh); min-height: 6rem; overflow: auto; padding: .65rem; border-radius: .75rem; background: #f1f5f9; display: flex; flex-direction: column; gap: .6rem; }
+.am-thread-list > p { margin: .5rem .35rem; color: #475569; }
+.am-message { align-self: flex-start; max-width: 86%; padding: .45rem .75rem; border: 1px solid #dbe5ed; border-radius: .85rem; background: #fff; }
+.am-message-own { align-self: flex-end; border-color: #a5f3fc; background: #ecfeff; }
+.am-message-meta { display: flex; gap: .65rem; align-items: baseline; font-size: .7rem; color: #475569; flex-wrap: wrap; }
+.am-message-meta strong { color: #155e75; font-weight: 900; }
+.am-message p { margin: .1rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.am-thread-entry { margin-top: .7rem; }
+.am-thread-entry p { margin: 0; color: #475569; }
+.am-thread-entry label { font-weight: 750; color: #334155; }
+.am-thread-entry textarea, .am-thread-entry input[type=email] { display: block; width: 100%; border: 1px solid #94a3b8; border-radius: .65rem; padding: .5rem .65rem; margin: .25rem 0 .5rem; background: #fff; }
+.am-thread-entry textarea { min-height: 4rem; resize: vertical; }
+.am-thread-entry textarea:focus, .am-thread-entry input:focus { outline: 2px solid #0891b2; outline-offset: 1px; }
+.am-thread-status { color: #155e75; font-size: .78rem; margin: .25rem 0; }
+.am-thread-status:empty { display: none; }
+.am-thread-status[data-error='true'] { color: #b91c1c; }
+#threadSend { padding: .55rem 1rem; border-radius: .7rem; color: #fff; background: #0e7490; font-weight: 800; }
+#threadSend:hover { background: #155e75; }
+.am-thread-entry details { margin: .35rem 0; }
+.am-thread-entry summary { cursor: pointer; text-decoration: underline; color: #155e75; }
+.am-thread-entry details p { white-space: pre-wrap; max-height: 11rem; overflow: auto; margin: .3rem 0; }
+#threadGuardianEmail { direction: ltr; text-align: left; }
+.am-thread-controls { border-top: 1px solid #e2e8f0; margin-top: .7rem; padding-top: .6rem; }
+.am-thread-controls .am-thread-button { margin: .35rem 0 0; }
+@media(max-width: 520px) {
+  .am-thread-head, .am-thread-main { padding-inline: .85rem; }
+  .am-message { max-width: 92%; }
+}
