@@ -1,0 +1,14 @@
+node_modules/
+data/
+evidence*/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.dump
+.env
+.env.*
+!.env.example
+*.pem
+*.key

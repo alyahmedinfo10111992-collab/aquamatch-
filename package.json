@@ -1,0 +1,33 @@
+{
+  "name": "aquamatch-local",
+  "version": "0.1.0",
+  "description": "AquaMatch - local working build with real persistence and server-side validation",
+  "main": "index.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.mjs",
+    "test:ui": "node tests/ui.mjs",
+    "build": "node src/transform.mjs && tailwindcss -c tailwind.config.js -i src/input.css -o public/assets/app.css --minify",
+    "backup": "node src/cli.js backup",
+    "restore": "node src/cli.js restore",
+    "check": "node src/cli.js check",
+    "purge": "node src/cli.js purge",
+    "test:messages:ui": "node tests/messages-ui.mjs",
+    "test:pwa:ui": "node tests/pwa-ui.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1",
+    "tailwindcss": "^3.4.17"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "pg": "8.23.1",
+    "web-push": "3.6.7"
+  }
+}
